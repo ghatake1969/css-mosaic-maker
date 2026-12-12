@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>CSSモザイクメーカー</title>
+  <link rel="stylesheet" href="style.css">
+
+  <!-- ★ 右カラムのCSSパネルに表示・編集されるのはこの <style> の中身です。
+       書き換えるとモザイクの見た目がその場で変わります。 -->
+  <style id="live-css">
+/* ================================
+   ① 外側の箱：<div class="mosaic">
+   --------------------------------
+   範囲を1つ選ぶごとに、HTMLに1つ作られる箱です。
+   中に <p></p>（モザイクのマス）がたくさん入ります。
+   --x --y --w --h --b の数字は、左側のHTMLパネルの 
+   style="--x: --y: --w: --h: --b:"の値に対応します。
+   var(--x) のように書くと、その値を取り出せます。
+   ================================ */
+.mosaic {
+  /* 写真左上を基準にして、この位置を--x,--y(px)で指定 */
+  position: absolute;
+  left: calc(var(--x) * 1px);
+  top: calc(var(--y) * 1px);
+
+  /* 箱の幅をマスの数と大きさから計算して指定（高さは自動） */
+  width: round(up, calc(var(--w) * 1px), calc(var(--b) * 1px));
+
+  /* 箱の中の<p></p>を右端で折り返してタイルのように並べる */
+  display: flex;
+  flex-wrap: wrap;
+
+  /* 念の為、モザイクがマウス操作を受け取らないようにする */
+  pointer-events: none;
+}
+
+/* ================================
+   ② モザイクの1マス：<p></p>
+   --------------------------------
+   HTMLの <p></p> 1つが、ここで1マスになります。
+   中身が空の透明な四角に、「後ろの画像をぼかす」
+   指定をしています。
+   この指定により、1マス毎がスリガラスのように透けて、
+   箱全体がモザイクに見えます。
+   ================================ */
+.mosaic p {
+  /* 縮んだり伸びたりしないようにする */
+  flex: none;
+
+  /* 1マスの幅と高さ = --b px（正方形） */
+  width: calc(var(--b) * 1px);
+  height: calc(var(--b) * 1px);
+
+  /* <p> に最初からある上下のすき間を消す */
+  margin: 0;
+
+  /* 後ろにある写真をぼかす。
+     数字が大きいほど強くぼける */
+  backdrop-filter: blur(calc(var(--b) * 1.5px));
+}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>CSSモザイクメーカー</h1>
+      <p class="lead">写真をドロップして、隠したい範囲をマウスで囲むとモザイクがかかります。画像はブラウザ内だけで処理され、外部には送信されません。</p>
+    </header>
+
+    <div class="toolbar">
+      <button id="open" type="button">写真を選ぶ</button>
+      <label class="range">粗さ（--b）
+        <input id="size" type="range" min="4" max="64" step="2" value="16">
+        <output id="sizeOut">16px</output>
+      </label>
+      <span class="spacer"></span>
+      <button id="save" type="button" class="primary" disabled>PNGでダウンロード</button>
+    </div>
+    <input id="file" type="file" accept="image/*" hidden>
+
+    <div class="workspace">
+      <!-- 左: HTML -->
+      <section class="pane col-html">
+        <header>
+          <h2>HTML <small>編集できます</small></h2>
+          <button type="button" class="mini" data-copy="html">コピー</button>
+        </header>
+        <textarea id="htmlEditor" spellcheck="false" wrap="off" aria-label="HTML"></textarea>
+      </section>
+
+      <!-- 中: 画像 -->
+      <div class="col-stage">
+        <section class="pane">
+          <header>
+            <h2>プレビュー <small>ドラッグで範囲を選択</small></h2>
+            <span>
+              <button id="undo" type="button" class="mini" disabled>元に戻す</button>
+              <button id="reset" type="button" class="mini" disabled>全部リセット</button>
+            </span>
+          </header>
+          <div class="stage" id="stage" aria-label="画像の編集エリア">
+            <div class="hint">
+              <b>ここに写真をドラッグ＆ドロップ</b>
+              クリックで選択、Ctrl/⌘+V で貼り付けもできます
+            </div>
+            <div class="viewport" id="viewport">
+              <img class="base" id="base" alt="読み込んだ写真" draggable="false">
+              <div class="layer" id="layer"></div>
+              <div class="selbox" id="selbox"></div>
+            </div>
+          </div>
+        </section>
+        <p class="note" id="note" role="status"></p>
+      </div>
+
+      <!-- 右: CSS -->
+      <section class="pane col-css">
+        <header>
+          <h2>CSS <small>編集できます</small></h2>
+          <span>
+            <button type="button" class="mini" id="cssReset">初期値に戻す</button>
+            <button type="button" class="mini" data-copy="css">コピー</button>
+          </span>
+        </header>
+        <textarea id="cssEditor" spellcheck="false" wrap="off" aria-label="CSS"></textarea>
+      </section>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,246 @@
+/* ==========================================================
+   CSSモザイクメーカー — アプリの見た目(画面レイアウト)
+   モザイクそのもののCSSは index.html の <style id="live-css"> にあります
+   (右のCSSパネルで編集できる部分)。
+   ========================================================== */
+
+/* ---------- デザイントークン ---------- */
+:root {
+  color-scheme: light dark;   /* ブラウザ標準の部品も、ライト/ダークに合わせる */
+  --bg: #f6f5f2;
+  --panel: #fff;
+  --ink: #1d1d1b;
+  --mute: #6b6a65;
+  --line: #dcdad3;
+  --accent: #2f6fed;
+  --accent-ink: #fff;
+  --code-bg: #f0eee8;
+  --radius: 12px;
+  /* スクロールバーの色 */
+  --sb-thumb: color-mix(in srgb, var(--mute) 45%, transparent);
+  --sb-thumb-hover: color-mix(in srgb, var(--accent) 75%, transparent);
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono CJK JP", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #161615;
+    --panel: #212120;
+    --ink: #ecebe6;
+    --mute: #9b9a94;
+    --line: #3a3935;
+    --accent: #6e9bff;
+    --accent-ink: #0d1b3a;
+    --code-bg: #1a1a19;
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font: 15px/1.6 system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+}
+
+/* ---------- 全体 ---------- */
+.app {
+  max-width: 1680px;
+  margin: 0 auto;
+  padding: 20px 16px 40px;
+
+  h1 { margin: 0 0 4px; font-size: 20px; }
+  .lead { margin: 0 0 16px; color: var(--mute); font-size: 14px; }
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  margin-bottom: 14px;
+  padding: 10px 14px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+
+  .spacer { flex: 1; }
+  .range { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+  .range input { width: 160px; accent-color: var(--accent); }
+  .range output { min-width: 3.4em; color: var(--mute); font-variant-numeric: tabular-nums; }
+}
+
+button {
+  font: inherit;
+  padding: 7px 14px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) { border-color: var(--accent); }
+  &:disabled { opacity: .4; cursor: not-allowed; }
+  &.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+  &.mini { padding: 2px 10px; font-size: 12px; }
+}
+
+/* ---------- 左: HTML / 中: 画像 / 右: CSS の3カラム ---------- */
+.workspace {
+  /* HTML / プレビュー / CSS の本体の高さ(3つともこの高さにそろえる) */
+  --code-h: max(320px, calc(100vh - 270px));
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 1.6fr) minmax(260px, 1fr);
+  grid-template-areas: "html stage css";
+  gap: 16px;
+  align-items: start;
+
+  /* 狭い画面: 画像を上に、HTML と CSS を下に並べる */
+  @media (max-width: 1100px) {
+    --code-h: 320px;
+    --stage-h: max(340px, 60vh);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "stage stage" "html css";
+  }
+  @media (max-width: 700px) {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "stage" "html" "css";
+  }
+}
+.col-html  { grid-area: html; }
+.col-stage { grid-area: stage; min-width: 0; }
+.col-css   { grid-area: css; }
+
+
+.note { margin: 10px 0 0; color: var(--mute); font-size: 13px; min-height: 1.5em; }
+
+/* ---------- ステージ(ドロップ領域) ---------- */
+.stage {
+  display: grid;
+  place-items: safe center;   /* 画像がはみ出してもスクロールで端まで見られるように */
+  height: var(--stage-h, var(--code-h));
+  padding: 10px;
+  overflow: auto;
+  background: var(--code-bg);
+  /* 写真が入るまでは、内側に点線の枠を出してドロップ先を示す */
+  outline: 2px dashed var(--line);
+  outline-offset: -12px;
+  transition: outline-color .15s, background-color .15s;
+
+  &.is-over {
+    outline-color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 8%, var(--code-bg));
+  }
+  /* 画像が入ったら点線を消して、透過チェック柄に */
+  &:has(.base[src]) {
+    outline: none;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--line) 50%, transparent) 0 25%, transparent 0 50%)
+      0 0 / 20px 20px var(--code-bg);
+  }
+}
+
+.hint {
+  padding: 40px 20px;
+  text-align: center;
+  color: var(--mute);
+  pointer-events: none;
+
+  b { display: block; margin-bottom: 6px; font-size: 17px; color: var(--ink); }
+}
+.stage:has(.base[src]) .hint { display: none; }   /* :has() で画像の有無を判定 */
+
+/* ---------- 画像ビューポート ---------- */
+/* サイズ(--vw / --vh)は JS が表示倍率から設定する */
+.viewport {
+  display: none;
+  position: relative;
+  width: calc(var(--vw) * 1px);
+  height: calc(var(--vh) * 1px);
+  overflow: hidden;            /* 端からはみ出したモザイクを隠す */
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.stage:has(.base[src]) .viewport { display: block; }
+
+.base { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* HTMLエディタの中身が入る箱。display: contents なので、
+   中の .mosaic は .viewport を基準に配置される */
+.layer { display: contents; }
+
+/* ドラッグ中の選択範囲 */
+.selbox {
+  display: none;
+  position: absolute;
+  left: calc(var(--x) * 1px);
+  top: calc(var(--y) * 1px);
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 18%, transparent);
+  outline: 1px solid rgb(255 255 255 / .7);
+  pointer-events: none;
+  z-index: 1;                  /* モザイクより手前 */
+
+  &.is-active { display: block; }
+}
+
+/* ---------- コードパネル ---------- */
+.pane {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  > header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  h2 { margin: 0; font-size: 13px; }
+  h2 small { margin-left: 6px; font-weight: 400; color: var(--mute); }
+  > header > span { display: flex; gap: 6px; }
+}
+
+textarea {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 10px 12px;
+  border: 0;
+  background: var(--code-bg);
+  color: var(--ink);
+  font: 12.5px/1.6 var(--mono);
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+textarea { height: var(--code-h); resize: none; outline: none; }
+textarea:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+
+/* ---------- スクロールバー(HTML / CSS / プレビュー) ----------
+   Chrome・Edge・Safari: ::-webkit-scrollbar で形と色を指定する。
+   色は変数なので、ダークモードでは自動で暗い配色になる。 */
+textarea, .stage {
+  &::-webkit-scrollbar { width: 12px; height: 12px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-corner { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: var(--sb-thumb) padding-box;
+    border: 3px solid transparent;   /* 透明な縁で、細く浮いたつまみに見せる */
+    border-radius: 999px;
+  }
+  &::-webkit-scrollbar-thumb:hover { background-color: var(--sb-thumb-hover); }
+  &::-webkit-scrollbar-thumb:active { background-color: var(--accent); }
+  &::-webkit-scrollbar-button { display: none; }   /* 両端の矢印ボタンを消す */
+}
+/* ::-webkit-scrollbar が使えないブラウザ(Firefox)は、色と太さだけ合わせる */
+@supports not selector(::-webkit-scrollbar) {
+  textarea, .stage { scrollbar-width: thin; scrollbar-color: var(--sb-thumb) transparent; }
+}
