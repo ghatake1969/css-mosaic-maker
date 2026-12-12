@@ -102,9 +102,16 @@
 
   document.querySelectorAll('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
     const ed = b.dataset.copy === 'css' ? cssEditor : htmlEditor;
-    try { await navigator.clipboard.writeText(ed.value); b.textContent = 'コピーしました'; }
-    catch { ed.focus(); ed.select(); b.textContent = '手動でコピーしてください'; }
-    setTimeout(() => { b.textContent = 'コピー'; }, 1500);
+    const label = b.getAttribute('aria-label');
+    try {
+      await navigator.clipboard.writeText(ed.value);
+      b.classList.add('is-done');               // 数秒だけチェックマークに変える
+      b.title = 'コピーしました';
+      setTimeout(() => { b.classList.remove('is-done'); b.title = label; }, 1500);
+    } catch {
+      ed.focus(); ed.select();
+      setNote('自動でコピーできませんでした。選択された状態なので、Ctrl/⌘+C でコピーしてください。');
+    }
   }));
 
   // 選択範囲1つぶんのHTML。<p> はマス1行ぶんを1行に並べる

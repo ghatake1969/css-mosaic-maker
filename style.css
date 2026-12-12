@@ -85,6 +85,20 @@ button {
   &:disabled { opacity: .4; cursor: not-allowed; }
   &.primary { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
   &.mini { padding: 2px 10px; font-size: 12px; }
+
+  /* アイコンだけのボタン(コピー)。押すとチェックマークに変わる */
+  &.icon {
+    display: inline-grid;
+    place-items: center;
+    padding: calc((1.6em - 15px) / 2 + 2px) 6px;   /* 文字のボタン(.mini)と同じ高さにする */
+    color: var(--mute);
+    svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .i-done { display: none; }
+    &:hover { color: var(--ink); }
+    &.is-done { color: var(--accent); border-color: var(--accent); }
+    &.is-done .i-copy { display: none; }
+    &.is-done .i-done { display: block; }
+  }
 }
 
 /* ---------- 左: HTML / 中: 画像 / 右: CSS の3カラム ---------- */
