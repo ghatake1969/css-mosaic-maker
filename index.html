@@ -4,27 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CSSモザイクメーカー</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='8' height='8' fill='%232f6fed'/%3E%3Crect x='8' width='8' height='8' fill='%236e9bff'/%3E%3Crect y='8' width='8' height='8' fill='%23a9c2ff'/%3E%3Crect x='8' y='8' width='8' height='8' fill='%232f6fed'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="style.css">
 
   <!-- ★ 右カラムのCSSパネルに表示・編集されるのはこの <style> の中身です。
        書き換えるとモザイクの見た目がその場で変わります。 -->
   <style id="live-css">
-/* ================================
-   ① 外側の箱：<div class="mosaic">
-   --------------------------------
-   範囲を1つ選ぶごとに、HTMLに1つ作られる箱です。
-   中に <p></p>（モザイクのマス）がたくさん入ります。
-   --x --y --w --h --b の数字は、左側のHTMLパネルの 
-   style="--x: --y: --w: --h: --b:"の値に対応します。
-   var(--x) のように書くと、その値を取り出せます。
-   ================================ */
+/*
+  【このCSS欄の使い方】
+  ・ここに書いたCSSが、写真の上のモザイクの見た目を決めます。
+  ・書き換えると、すぐ写真に反映されます。
+  ・元に戻したいときは、上の「初期値に戻す」ボタンを押します。
+
+  【① 外側の箱 <div class="mosaic"> について】
+    範囲を1つ選ぶごとに、HTMLに1つ作られる箱です。
+    中に <p></p>（モザイクのマス）がたくさん入ります。
+    --x --y --w --h --b の数字は、左側のHTMLパネルの
+    style="--x: --y: --w: --h: --b:"の値に対応します。
+    var(--x) のように書くと、その値を取り出せます。
+*/
 .mosaic {
   /* 写真左上を基準にして、この位置を--x,--y(px)で指定 */
   position: absolute;
   left: calc(var(--x) * 1px);
   top: calc(var(--y) * 1px);
 
-  /* 箱の幅をマスの数と大きさから計算して指定（高さは自動） */
+  /* 範囲の幅(--w)を、マスの大きさ(--b)の倍数に切り上げて指定（高さは中身で自動） */
   width: round(up, calc(var(--w) * 1px), calc(var(--b) * 1px));
 
   /* 箱の中の<p></p>を右端で折り返してタイルのように並べる */
@@ -35,15 +40,14 @@
   pointer-events: none;
 }
 
-/* ================================
-   ② モザイクの1マス：<p></p>
-   --------------------------------
-   HTMLの <p></p> 1つが、ここで1マスになります。
-   中身が空の透明な四角に、「後ろの画像をぼかす」
-   指定をしています。
-   この指定により、1マス毎がスリガラスのように透けて、
-   箱全体がモザイクに見えます。
-   ================================ */
+/*
+  【② モザイクの1マス <p></p> について】
+    HTMLの <p></p> 1つが、ここで1マスになります。
+    中身が空の透明な四角に、「後ろの画像をぼかす」
+    指定をしています。
+    この指定により、1マス毎がスリガラスのように透けて、
+    箱全体がモザイクに見えます。
+*/
 .mosaic p {
   /* 縮んだり伸びたりしないようにする */
   flex: none;
@@ -86,7 +90,10 @@
           <h2>HTML <small>編集できます</small></h2>
           <button type="button" class="mini" data-copy="html">コピー</button>
         </header>
-        <textarea id="htmlEditor" spellcheck="false" wrap="off" aria-label="HTML"></textarea>
+        <div class="editor">
+          <pre class="hl" aria-hidden="true"><code id="htmlHl"></code></pre>
+          <textarea id="htmlEditor" spellcheck="false" wrap="off" aria-label="HTML"></textarea>
+        </div>
       </section>
 
       <!-- 中: 画像 -->
@@ -101,7 +108,7 @@
           <div class="stage" id="stage" aria-label="画像の編集エリア">
             <div class="hint">
               <b>ここに写真をドラッグ＆ドロップ</b>
-              コピーした写真は、クリックせずにそのまま Ctrl/⌘+V で貼り付けできます<br>
+              コピーした写真は、Ctrl/⌘+V で貼り付けできます<br>
               上の「写真を選択」ボタンからも選べます
             </div>
             <div class="viewport" id="viewport">
@@ -123,7 +130,10 @@
             <button type="button" class="mini" data-copy="css">コピー</button>
           </span>
         </header>
-        <textarea id="cssEditor" spellcheck="false" wrap="off" aria-label="CSS"></textarea>
+        <div class="editor">
+          <pre class="hl" aria-hidden="true"><code id="cssHl"></code></pre>
+          <textarea id="cssEditor" spellcheck="false" wrap="off" aria-label="CSS"></textarea>
+        </div>
       </section>
     </div>
   </main>

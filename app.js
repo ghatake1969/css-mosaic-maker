@@ -4,7 +4,7 @@
  *   1. 画像の読み込み(ドロップ / 選択 / 貼り付け)
  *   2. マウスで選んだ矩形を .mosaic > p のHTMLにして、左のHTMLエディタに追記する
  *   3. HTMLエディタ / CSSエディタの内容を、そのまま画面に反映する
- *   4. PNG書き出し(CSSの見た目は画像にできないので canvas で再現する)
+ *   4. PNGで保存(CSSの見た目は画像にできないので canvas で再現する)
  */
 (() => {
   const $ = (id) => document.getElementById(id);
@@ -19,8 +19,8 @@
   const EMPTY_HTML = `<!--
   【このHTML欄の使い方】
   ・写真の上をマウスでドラッグして囲むと、モザイク用のHTMLが
-    この下に自動(JavaScript)で追加されます。
-  ・ここに書いたものは、真ん中の写真の上に重ねて表示されます。    
+    この下に app.js が自動で追加します。
+  ・ここに書いたものは、真ん中の写真の上に重ねて表示されます。
   ・数字を書き換えると、すぐ写真に反映されます。
 
   【style="…" の中の数字の意味】（単位は px）
@@ -54,8 +54,25 @@
   /* ---------- エディタ(左: HTML / 右: CSS) ---------- */
   const DEFAULT_CSS = liveCss.textContent.replace(/^\n/, '').replace(/\s+$/, '') + '\n';
   cssEditor.value = DEFAULT_CSS;          // ← <style> の中身をそのまま表示
-  const applyCss = () => { liveCss.textContent = '\n' + cssEditor.value + '\n'; };
-  const applyHtml = () => { layer.innerHTML = htmlEditor.value; syncButtons(); };
+  // コメント部分を <span class="cm"> で囲んで、後ろの色付き表示(.hl)に入れる
+  const COMMENT = { css: /\/\*[\s\S]*?(?:\*\/|$)/g, html: /<!--[\s\S]*?(?:-->|$)/g };
+  const escape = (t) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const syncScroll = (ed, hl) => { hl.style.transform = `translate(${-ed.scrollLeft}px, ${-ed.scrollTop}px)`; };
+  function highlight(ed, hl, re) {
+    let out = '', last = 0;
+    for (const m of ed.value.matchAll(re)) {
+      out += escape(ed.value.slice(last, m.index)) + '<span class="cm">' + escape(m[0]) + '</span>';
+      last = m.index + m[0].length;
+    }
+    hl.innerHTML = out + escape(ed.value.slice(last)) + '\n';
+    syncScroll(ed, hl);
+  }
+  const cssHl = $('cssHl'), htmlHl = $('htmlHl');
+  cssEditor.addEventListener('scroll', () => syncScroll(cssEditor, cssHl));
+  htmlEditor.addEventListener('scroll', () => syncScroll(htmlEditor, htmlHl));
+
+  const applyCss = () => { liveCss.textContent = '\n' + cssEditor.value + '\n'; highlight(cssEditor, cssHl, COMMENT.css); };
+  const applyHtml = () => { layer.innerHTML = htmlEditor.value; highlight(htmlEditor, htmlHl, COMMENT.html); syncButtons(); };
 
   // HTMLを書き換える(元に戻せるよう、変更前を控えておく)
   function setHtml(text) {
@@ -90,7 +107,7 @@
     setTimeout(() => { b.textContent = 'コピー'; }, 1500);
   }));
 
-  // 選択範囲1つぶんのHTML。<p> はブロック1行ぶんを1行に並べる
+  // 選択範囲1つぶんのHTML。<p> はマス1行ぶんを1行に並べる
   function mosaicHtml({ x, y, w, h, b }) {
     const cols = Math.ceil(w / b), rows = Math.ceil(h / b);
     const row = '  ' + '<p></p>'.repeat(cols);
@@ -184,10 +201,10 @@
     const x = Math.round(Math.min(d.x0, d.x1)), y = Math.round(Math.min(d.y0, d.y1));
     const w = Math.round(Math.max(d.x0, d.x1)) - x, h = Math.round(Math.max(d.y0, d.y1)) - y;
     if (w < 4 || h < 4) return;
-    // ブロックサイズ(--b)は粗さスライダーの値そのまま。タイルが多すぎる場合は大きくする
+    // マスの大きさ(--b)は粗さスライダーの値そのまま。マスが多すぎる場合は大きくする
     let b = +sizeEl.value;
     const need = Math.ceil(Math.sqrt((w * h) / MAX_TILES));
-    if (b < need) { b = need; setNote('範囲が広いため、動作を軽くするためにブロックを大きくしました。'); }
+    if (b < need) { b = need; setNote('範囲が広いため、動作を軽くするためにマスを大きくしました。'); }
     else setNote('');
     let text = htmlEditor.value;
     if (text && !text.endsWith('\n')) text += '\n';
@@ -209,10 +226,10 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
   });
 
-  /* ---------- PNG書き出し ----------
+  /* ---------- PNGで保存 ----------
    * CSSの結果は画像として取り出せないため、画面上で backdrop-filter が
-   * かかっている要素(=ブロック)の位置を読み取り、その範囲を平均色で塗る。
-   * HTML/CSSで変えたブロックの位置・大きさは反映されるが、ぼかしの強さなどは反映されない。 */
+   * かかっている要素(=マス)の位置を読み取り、その範囲を平均色で塗る。
+   * HTML/CSSで変えたマスの位置・大きさは反映されるが、ぼかしの強さなどは反映されない。 */
   btn.save.addEventListener('click', () => {
     const cv = document.createElement('canvas');
     cv.width = natural.w; cv.height = natural.h;
@@ -243,11 +260,12 @@
       a.download = `${baseName}-mosaic.png`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      setNote(`PNGをこのパソコンに保存しました（モザイク ${n} ブロック）。ふだんは「ダウンロード」フォルダに入ります。`);
+      setNote(`PNGをこのパソコンに保存しました（モザイク ${n} マス）。ふだんは「ダウンロード」フォルダに入ります。`);
     }, 'image/png');
   });
 
   sizeEl.dispatchEvent(new Event('input'));
   htmlEditor.value = EMPTY_HTML;
   applyHtml();
+  applyCss();
 })();

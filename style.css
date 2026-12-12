@@ -15,6 +15,7 @@
   --accent: #2f6fed;
   --accent-ink: #fff;
   --code-bg: #f0eee8;
+  --comment: #8f8d86;   /* エディタ内のコメントの色 */
   --radius: 12px;
   /* スクロールバーの色 */
   --sb-thumb: color-mix(in srgb, var(--mute) 45%, transparent);
@@ -31,6 +32,7 @@
     --accent: #6e9bff;
     --accent-ink: #0d1b3a;
     --code-bg: #1a1a19;
+    --comment: #77766f;
   }
 }
 
@@ -208,21 +210,45 @@ button {
   > header > span { display: flex; gap: 6px; }
 }
 
-textarea {
-  display: block;
-  width: 100%;
-  margin: 0;
-  padding: 10px 12px;
-  border: 0;
+/* エディタ: 色付きの文字(.hl)の上に、文字を透明にした textarea を重ねる。
+   入力は textarea、見た目は .hl が担当する */
+.editor {
+  position: relative;
+  height: var(--code-h);
   background: var(--code-bg);
-  color: var(--ink);
-  font: 12.5px/1.6 var(--mono);
-  tab-size: 2;
-  white-space: pre;
-  overflow: auto;
+  overflow: hidden;
+
+  > .hl, > textarea {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    padding: 10px 12px;
+    border: 0;
+    font: 12.5px/1.6 var(--mono);
+    letter-spacing: 0;
+    tab-size: 2;
+    white-space: pre;
+  }
+  > .hl {
+    overflow: hidden;
+    color: var(--ink);
+    pointer-events: none;
+    code { display: block; font: inherit; }   /* スクロールに合わせて JS で動かす */
+  }
+  > textarea {
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+    background: transparent;
+    color: transparent;
+    caret-color: var(--ink);
+    resize: none;
+    outline: none;
+    &::selection { background: color-mix(in srgb, var(--accent) 30%, transparent); color: transparent; }
+    &:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+  }
 }
-textarea { height: var(--code-h); resize: none; outline: none; }
-textarea:focus-visible { box-shadow: inset 0 0 0 2px var(--accent); }
+.hl .cm { color: var(--comment); }   /* コメント部分を薄いグレーに */
 
 /* ---------- スクロールバー(HTML / CSS / プレビュー) ----------
    Chrome・Edge・Safari: ::-webkit-scrollbar で形と色を指定する。
