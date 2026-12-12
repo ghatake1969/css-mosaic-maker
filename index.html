@@ -69,13 +69,13 @@
     </header>
 
     <div class="toolbar">
-      <button id="open" type="button">写真を選ぶ</button>
+      <button id="open" type="button">写真を選択</button>
       <label class="range">粗さ（--b）
         <input id="size" type="range" min="4" max="64" step="2" value="16">
         <output id="sizeOut">16px</output>
       </label>
       <span class="spacer"></span>
-      <button id="save" type="button" class="primary" disabled>PNGでダウンロード</button>
+      <button id="save" type="button" class="primary" disabled title="モザイクをかけた画像を、このパソコンに保存します">PNGで保存</button>
     </div>
     <input id="file" type="file" accept="image/*" hidden>
 
@@ -96,13 +96,13 @@
             <h2>プレビュー <small>ドラッグで範囲を選択</small></h2>
             <span>
               <button id="undo" type="button" class="mini" disabled>元に戻す</button>
-              <button id="reset" type="button" class="mini" disabled>全部リセット</button>
             </span>
           </header>
           <div class="stage" id="stage" aria-label="画像の編集エリア">
             <div class="hint">
               <b>ここに写真をドラッグ＆ドロップ</b>
-              クリックで選択、Ctrl/⌘+V で貼り付けもできます
+              コピーした写真は、クリックせずにそのまま Ctrl/⌘+V で貼り付けできます<br>
+              上の「写真を選択」ボタンからも選べます
             </div>
             <div class="viewport" id="viewport">
               <img class="base" id="base" alt="読み込んだ写真" draggable="false">

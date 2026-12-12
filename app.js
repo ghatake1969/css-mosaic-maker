@@ -10,7 +10,7 @@
   const $ = (id) => document.getElementById(id);
   const stage = $('stage'), viewport = $('viewport'), base = $('base'), layer = $('layer'), selbox = $('selbox');
   const note = $('note'), sizeEl = $('size'), sizeOut = $('sizeOut');
-  const btn = { open: $('open'), undo: $('undo'), reset: $('reset'), save: $('save') };
+  const btn = { open: $('open'), undo: $('undo'), save: $('save') };
   const fileEl = $('file');
   const liveCss = $('live-css'), cssEditor = $('cssEditor'), htmlEditor = $('htmlEditor');
   const MAX_TILES = 1200;   // backdrop-filter は1枚ずつ重いので、1範囲あたりの上限
@@ -48,7 +48,6 @@
 
   function syncButtons() {
     btn.undo.disabled = history.length === 0;
-    btn.reset.disabled = htmlEditor.value === EMPTY_HTML;
     btn.save.disabled = !natural;
   }
 
@@ -140,13 +139,16 @@
   window.addEventListener('dragover', (e) => e.preventDefault());
   window.addEventListener('drop', (e) => e.preventDefault());
   btn.open.addEventListener('click', () => fileEl.click());
-  stage.addEventListener('click', () => { if (!natural) fileEl.click(); });
   fileEl.addEventListener('change', () => { load(fileEl.files[0]); fileEl.value = ''; });
   const isEditor = (el) => el === cssEditor || el === htmlEditor;
   window.addEventListener('paste', (e) => {
     if (isEditor(e.target)) return;
-    const f = [...(e.clipboardData?.files ?? [])].find((f) => f.type.startsWith('image/'));
-    if (f) load(f);
+    // エクスプローラーでコピーした画像ファイルも、画面のコピー(スクリーンショット)も受け付ける
+    const files = [...(e.clipboardData?.files ?? [])];
+    for (const it of e.clipboardData?.items ?? []) if (it.kind === 'file') files.push(it.getAsFile());
+    const f = files.find((f) => f && f.type.startsWith('image/'));
+    if (f) { e.preventDefault(); load(f); }
+    else setNote('貼り付けたものに画像が見つかりませんでした。写真をコピーしてから、もう一度 Ctrl/⌘+V を押してください。');
   });
 
   /* ---------- 矩形選択 ---------- */
@@ -194,7 +196,7 @@
   });
   viewport.addEventListener('pointercancel', () => { drag = null; selbox.classList.remove('is-active'); });
 
-  /* ---------- 元に戻す / リセット ---------- */
+  /* ---------- 元に戻す ---------- */
   sizeEl.addEventListener('input', () => { sizeOut.textContent = `${sizeEl.value}px`; });
   const undo = () => {
     if (!history.length) return;
@@ -202,7 +204,6 @@
     applyHtml();
   };
   btn.undo.addEventListener('click', undo);
-  btn.reset.addEventListener('click', () => setHtml(EMPTY_HTML));
   window.addEventListener('keydown', (e) => {
     if (isEditor(e.target)) return;   // エディタ内の Ctrl+Z は文字入力の取り消し
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); }
@@ -236,13 +237,13 @@
       n++;
     }
     cv.toBlob((blob) => {
-      if (!blob) { setNote('画像の書き出しに失敗しました。'); return; }
+      if (!blob) { setNote('画像の保存に失敗しました。'); return; }
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
       a.download = `${baseName}-mosaic.png`;
       document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-      setNote(`PNGを書き出しました（モザイク ${n} ブロック）。`);
+      setNote(`PNGをこのパソコンに保存しました（モザイク ${n} ブロック）。ふだんは「ダウンロード」フォルダに入ります。`);
     }, 'image/png');
   });
 
